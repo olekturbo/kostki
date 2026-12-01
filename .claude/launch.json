@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "kostki",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["tsx", "watch", "src/server/index.ts"],
+      "port": 8787
+    },
+    {
+      "name": "kostki-dev-client",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["vite"],
+      "port": 5173
+    }
+  ]
+}

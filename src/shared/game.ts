@@ -39,10 +39,10 @@ export interface Round {
 export type ActionResult = { ok: true; event?: TurnEvent } | { ok: false; reason: string; badSets?: string[] };
 
 export type TurnEvent =
-  | { type: 'played'; player: string; count: number; meld: boolean }
+  | { type: 'played'; player: string; count: number; meld: boolean; tiles: TileId[] }
   | { type: 'drew'; player: string; count: number }
   | { type: 'passed'; player: string }
-  | { type: 'timeout'; player: string; committed: boolean; drew: number };
+  | { type: 'timeout'; player: string; committed: boolean; drew: number; tiles: TileId[] };
 
 const clone = (sets: readonly TableSet[]): TableSet[] => sets.map((s) => ({ ...s, tiles: s.tiles.slice() }));
 
@@ -165,7 +165,7 @@ function commit(r: Round, player: string, played: TileId[], now: number): Action
   r.table = clone(r.working);
   r.melded[player] = true;
   r.emptyPoolPasses = 0;
-  const event: TurnEvent = { type: 'played', player, count: played.length, meld };
+  const event: TurnEvent = { type: 'played', player, count: played.length, meld, tiles: played.slice() };
   if (r.hands[player]!.length === 0) finish(r, player, 'out');
   else nextTurn(r, now);
   return { ok: true, event };
@@ -214,14 +214,17 @@ export function timeout(r: Round, now = Date.now()): ActionResult {
   const player = currentPlayer(r);
   if (tableChanged(r)) {
     const res = endTurn(r, player, now);
-    if (res.ok) return { ok: true, event: { type: 'timeout', player, committed: true, drew: 0 } };
+    if (res.ok) {
+      const tiles = res.event?.type === 'played' ? res.event.tiles : [];
+      return { ok: true, event: { type: 'timeout', player, committed: true, drew: 0, tiles } };
+    }
     const before = r.pool.length;
     passOrDraw(r, player, TIMEOUT_PENALTY, now);
-    return { ok: true, event: { type: 'timeout', player, committed: false, drew: before - r.pool.length } };
+    return { ok: true, event: { type: 'timeout', player, committed: false, drew: before - r.pool.length, tiles: [] } };
   }
   const before = r.pool.length;
   passOrDraw(r, player, 1, now);
-  return { ok: true, event: { type: 'timeout', player, committed: false, drew: before - r.pool.length } };
+  return { ok: true, event: { type: 'timeout', player, committed: false, drew: before - r.pool.length, tiles: [] } };
 }
 
 /** Gracz opuszcza grę na stałe — jego płytki wracają do puli. */

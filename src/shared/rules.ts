@@ -19,15 +19,15 @@ export type SetAnalysis =
 const MIN_SET = 3;
 
 function analyzeGroup(ids: readonly TileId[]): SetAnalysis {
-  if (ids.length > 4) return { valid: false, reason: 'Grupa może mieć najwyżej 4 płytki' };
+  if (ids.length > 4) return { valid: false, reason: 'Grupa: najwyżej 4 płytki' };
   const real = ids.filter((id) => !isJoker(id));
   const value = valueOf(real[0]!);
   if (real.some((id) => valueOf(id) !== value)) {
-    return { valid: false, reason: 'Grupa musi mieć jednakowe liczby' };
+    return { valid: false, reason: 'Różne liczby w grupie' };
   }
   const colors = new Set(real.map(colorOf));
   if (colors.size !== real.length) {
-    return { valid: false, reason: 'W grupie kolory nie mogą się powtarzać' };
+    return { valid: false, reason: 'Kolor się powtarza' };
   }
   return { valid: true, kind: 'group', points: value * ids.length, values: ids.map(() => value) };
 }
@@ -36,18 +36,18 @@ function analyzeRun(ids: readonly TileId[]): SetAnalysis {
   const real = ids.filter((id) => !isJoker(id));
   const color = colorOf(real[0]!);
   if (real.some((id) => colorOf(id) !== color)) {
-    return { valid: false, reason: 'Seria musi być w jednym kolorze' };
+    return { valid: false, reason: 'Różne kolory w serii' };
   }
   const firstIdx = ids.findIndex((id) => !isJoker(id));
   const start = valueOf(ids[firstIdx]!) - firstIdx;
   const end = start + ids.length - 1;
   if (start < 1 || end > 13) {
-    return { valid: false, reason: 'Seria wychodzi poza zakres 1–13' };
+    return { valid: false, reason: 'Seria poza zakresem 1–13' };
   }
   for (let k = 0; k < ids.length; k++) {
     const id = ids[k]!;
     if (!isJoker(id) && valueOf(id) !== start + k) {
-      return { valid: false, reason: 'Liczby w serii muszą iść po kolei' };
+      return { valid: false, reason: 'Liczby nie idą po kolei' };
     }
   }
   const values = ids.map((_, k) => start + k);
@@ -56,8 +56,8 @@ function analyzeRun(ids: readonly TileId[]): SetAnalysis {
 
 /** Sprawdza pojedynczy układ (grupę albo serię) w podanej kolejności. */
 export function analyzeSet(ids: readonly TileId[]): SetAnalysis {
-  if (ids.length < MIN_SET) return { valid: false, reason: 'Układ musi mieć co najmniej 3 płytki' };
-  if (ids.every(isJoker)) return { valid: false, reason: 'Układ nie może składać się z samych jokerów' };
+  if (ids.length < MIN_SET) return { valid: false, reason: 'Za mało płytek (min. 3)' };
+  if (ids.every(isJoker)) return { valid: false, reason: 'Same jokery' };
 
   const group = analyzeGroup(ids);
   const run = analyzeRun(ids);
